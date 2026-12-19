@@ -1175,15 +1175,72 @@ function girlHD(c, ph, t) {
   c.restore();
 }
 
-function graffiti(c, sx) {
-  const y0 = WALL - 56, w = 214, h = 54; c.save(); c.beginPath(); rr(c, sx, y0, w, h, 1.5); c.clip();
-  c.fillStyle = lg4(sx, y0, sx, y0 + h); c.fillRect(sx, y0, w, h);
-  [['255,95,168', .3, 40, 22], ['80,220,220', .24, 150, 34], ['255,200,120', .14, 100, 10]].forEach(a => { const q = c.createRadialGradient(sx + a[2], y0 + a[3], 2, sx + a[2], y0 + a[3], 46); q.addColorStop(0, 'rgba(' + a[0] + ',' + a[1] + ')'); q.addColorStop(1, 'rgba(' + a[0] + ',0)'); c.fillStyle = q; c.fillRect(sx, y0, w, h); });
-  c.font = '15px "Permanent Marker","Marker Felt","Comic Sans MS",cursive'; c.textAlign = 'center'; c.fillStyle = '#ffe3f1'; c.shadowColor = '#ff4fa3'; c.shadowBlur = 5;
-  c.save(); c.translate(sx + w / 2, y0 + 20); c.rotate(-.03); c.fillText('ARE YOU LOST', 0, 0); c.fillText('IN THE CITY, TOO?', 3, 16); c.restore(); c.shadowBlur = 0;
-  c.strokeStyle = 'rgba(255,227,241,.55)'; c.lineWidth = .7; [[34, 30, 12], [88, 38, 8], [152, 30, 10], [188, 38, 14]].forEach(d => { c.beginPath(); c.moveTo(sx + d[0], y0 + d[1]); c.lineTo(sx + d[0], y0 + d[1] + d[2]); c.stroke(); });
-  c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 40; i++) c.fillRect(sx + (i * 37) % w, y0 + (i * 53) % h, 1, 1);
-  c.restore(); c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = .5; rr(c, sx, y0, w, h, 1.5); c.stroke();
+/* the España bus-shelter panel: peeling red & blue paint, yellow marker caps, white tags, tiny scribbles. Painted once, then reused every frame. */
+const GF = { W: 92, H: 92, S: .78 };
+let gfCache = null;
+if (document.fonts) { try { document.fonts.load('12px "Permanent Marker"'); document.fonts.addEventListener('loadingdone', () => { gfCache = null; }); } catch (e) {} }
+function graffitiImg() {
+  if (gfCache && gfCache.k === GK) return gfCache;
+  const W = GF.W, Hh = GF.H, S = GF.S, PW = W * S, PH = Hh * S, K = GK, cv2 = document.createElement('canvas');
+  cv2.width = Math.ceil((PW + 8) * K); cv2.height = Math.ceil((PH + 6) * K);
+  const c = cv2.getContext('2d'), r = RNG(2024), R = (a, b) => a + r() * (b - a);
+  c.scale(K, K); c.translate(4, 2); c.scale(S, S); c.lineCap = 'round'; c.lineJoin = 'round';
+  const FONT = (px) => px + 'px "Permanent Marker","Marker Felt","Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",sans-serif';
+  const blob = (cx, cy, rx, ry, col, a) => { c.beginPath(); for (let i = 0; i <= 14; i++) { const an = i / 14 * Math.PI * 2, rr = 1 + R(-.3, .3), px = cx + Math.cos(an) * rx * rr, py = cy + Math.sin(an) * ry * rr; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.closePath(); c.fillStyle = col; c.globalAlpha = a; c.fill(); c.globalAlpha = 1; };
+  const scrib = (x0, y0, w, h, n, col, a, lw) => { c.strokeStyle = col; c.globalAlpha = a; c.lineWidth = lw; for (let i = 0; i < n; i++) { let x = x0 + r() * w, y = y0 + r() * h; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) { const nx = x0 + r() * w, ny = y0 + r() * h; c.bezierCurveTo(x + R(-8, 8), y + R(-8, 8), nx + R(-8, 8), ny + R(-8, 8), nx, ny); x = nx; y = ny; } c.stroke(); } c.globalAlpha = 1; };
+  const small = (txt, x, y, fs, rot, col, a) => { c.save(); c.translate(x, y); c.rotate(rot); c.font = FONT(fs); c.fillStyle = col; c.globalAlpha = a; c.fillText(txt, 0, 0); c.restore(); };
+  const rows = (x0, y0, w, n, pitch, col, a) => { c.strokeStyle = col; c.globalAlpha = a; c.lineWidth = .35; for (let i = 0; i < n; i++) { let p = 0; const y = y0 + i * pitch; while (p < w - 2) { const l = R(1, 4); c.beginPath(); c.moveTo(x0 + p, y + R(-.3, .3)); c.lineTo(x0 + p + l, y + R(-.3, .3)); c.stroke(); p += l + R(.8, 1.6); if (r() < .18) p += 2.5; } } c.globalAlpha = 1; };
+  /* marker lettering: condensed, every letter a little crooked, double-struck like a felt pen */
+  const marker = (txt, x, y, fs, tw, rot, col, jit) => {
+    c.save(); c.translate(x, y); c.rotate(rot); c.font = FONT(fs);
+    const ch = [...txt], adv = ch.map(q => c.measureText(q).width), gap = fs * .07, tot = adv.reduce((a, b) => a + b, 0) + (ch.length - 1) * gap, k = tw / tot;
+    c.scale(k, 1); let px = 0;
+    ch.forEach((q, i) => { c.save(); c.translate(px + adv[i] / 2, (r() - .5) * jit); c.rotate((r() - .5) * jit * .14); c.lineWidth = fs * .05; c.textAlign = 'center';
+      c.fillStyle = c.strokeStyle = '#9a7208'; c.globalAlpha = .75; c.fillText(q, .5, .5); c.strokeText(q, .5, .5);
+      c.globalAlpha = 1; c.fillStyle = c.strokeStyle = col; c.strokeText(q, 0, 0); c.fillText(q, 0, 0);
+      c.globalAlpha = .35; c.fillStyle = '#fff6b0'; c.fillText(q, -.35, -.35); c.restore(); px += adv[i] + gap; });
+    c.restore();
+  };
+  // contact shadow
+  const sh = c.createRadialGradient(W / 2, Hh + 2, 2, W / 2, Hh + 2, W * .6); sh.addColorStop(0, 'rgba(0,0,10,.5)'); sh.addColorStop(1, 'rgba(0,0,10,0)'); c.save(); c.translate(0, Hh + 2); c.scale(1, .06); c.translate(0, -(Hh + 2)); c.fillStyle = sh; c.fillRect(-20, Hh - 30, W + 40, 80); c.restore();
+  // black frame back + glass header
+  c.fillStyle = '#07080e'; c.fillRect(0, 0, W, Hh);
+  [[3, 2, W / 2 - 4.5, 9], [W / 2 + 1.5, 2, W / 2 - 4.5, 9]].forEach(p => { const g = c.createLinearGradient(0, p[1], 0, p[1] + p[3]); g.addColorStop(0, 'rgba(140,155,185,.38)'); g.addColorStop(1, 'rgba(90,100,130,.3)'); c.fillStyle = g; c.fillRect(p[0], p[1], p[2], p[3]); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(p[0], p[1], p[2], .5); });
+  // painted board
+  const bg = c.createLinearGradient(0, 15, 0, Hh); bg.addColorStop(0, '#93382f'); bg.addColorStop(.55, '#85302c'); bg.addColorStop(1, '#6a2226'); c.fillStyle = bg; c.fillRect(0, 15, W, Hh - 15);
+  blob(80, 36, 11, 21, '#22388c', .95); blob(86, 22, 7, 8, '#2a44a0', .9); blob(2, 20, 9, 5, '#22388c', .95); blob(14, 58, 6, 4, '#223a8a', .55);
+  for (let i = 0; i < 16; i++) blob(R(3, W - 3), R(18, Hh - 8), R(1.5, 5), R(1, 3), r() < .6 ? '#b9603c' : '#5a1c22', R(.35, .8));
+  blob(17, 19, 16, 2.4, '#c8704c', .9);
+  for (let i = 0; i < 520; i++) { c.fillStyle = r() < .55 ? '#0a0610' : '#f2d8c0'; c.globalAlpha = R(.05, .2); c.fillRect(R(0, W), R(15, Hh), R(.4, 1.1), R(.4, .9)); } c.globalAlpha = 1;
+  // green tag across the top
+  c.save(); c.translate(7, 27); c.rotate(-.02); c.font = FONT(4.4); c.fillStyle = '#48c882'; c.globalAlpha = .92; c.fillText('CASUAL LANG P-A', 0, 0); c.restore(); c.globalAlpha = 1;
+  // white tangled tags on the left, thin black scribbles over them
+  scrib(1, 34, 27, 24, 7, '#f2eef6', .92, 1.6); scrib(1, 34, 27, 24, 6, '#ffffff', .7, .55); scrib(2, 33, 30, 22, 5, '#140c12', .75, .4);
+  small('MAHIMAYA', 6, 33, 2.6, -.06, '#140c12', .75); small('TBZ', 5, 53, 6, -.2, '#f2eef6', .95);
+  // paper stickers
+  c.fillStyle = '#e9e6ee'; c.globalAlpha = .92; c.fillRect(29, 29, 9, 14); c.globalAlpha = 1; rows(30, 31.5, 7, 4, 2.4, '#3a3a52', .7); c.fillStyle = '#8a8aa0'; c.fillRect(30, 41, 4, .6);
+  blob(79, 41, 4.6, 8.5, '#ece6f0', .85); for (let i = 0; i < 10; i++) { c.fillStyle = '#3a2a30'; c.globalAlpha = .4; c.fillRect(R(74, 84), R(33, 49), .6, .6); } c.globalAlpha = 1;
+  // tiny black handwriting under the big text
+  rows(31, 83, 38, 4, 1.7, '#140c12', .75); rows(4, 66, 22, 3, 1.9, '#140c12', .6); small('MAGANDA ANG GABI', 33, 80.4, 2, 0, '#140c12', .6);
+  // the yellow marker lines
+  const Y = '#ffd52c';
+  marker('ARE U', 40, 37, 12, 23, -.03, Y, 1.1); marker('LOST', 38.5, 50.5, 12, 22, -.02, Y, 1.1); marker('IN THE CITY', 27, 64, 12, 42, -.035, Y, 1.1); marker('TOO?', 43, 77.5, 12, 22, -.04, Y, 1.4);
+  c.strokeStyle = Y; c.lineWidth = 1.05; c.beginPath(); c.moveTo(63, 79.5); c.lineTo(71, 79); c.stroke(); small('2.1', 72, 80, 5.5, -.05, Y, .95);
+  // white scrawl on the right: NO I WAS JUST WANDERING
+  small('NO', 74, 47, 4.6, .12, '#f4f0f8', .95); small('I WAS', 73.5, 53.5, 4.6, .1, '#f4f0f8', .95); small('JUST', 74, 60, 4.6, .08, '#f4f0f8', .95); small('WANDERING', 74.5, 87, 4.6, -.92, '#f4f0f8', .95);
+  // BELIEVE IN LOVE! badge and a line of bottom-left scribbled lettering
+  c.save(); c.translate(24, 82); c.fillStyle = '#f4f0f8'; for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2; c.beginPath(); c.arc(Math.cos(an) * 8.6, Math.sin(an) * 5.4, 2.1, 0, 7); c.fill(); } c.beginPath(); c.ellipse(0, 0, 8.4, 5.2, 0, 0, 7); c.fill();
+  c.strokeStyle = '#140c12'; c.lineWidth = .3; c.beginPath(); c.ellipse(0, 0, 8.4, 5.2, 0, 0, 7); c.stroke(); c.font = FONT(2.3); c.fillStyle = '#140c12'; c.textAlign = 'center'; c.fillText('BELIEVE', 0, -.6); c.fillText('IN LOVE!', 0, 2.4); c.restore();
+  small('AUMBAIN APANG WARINAHJ?', 1.5, 74, 2.8, -.05, '#f4f0f8', .85);
+  // frame: rails, posts, EVEN written on the right post
+  c.fillStyle = '#07080e'; c.fillRect(0, 12.6, W, 2.3); c.fillRect(0, Hh - 3.2, W, 3.2); c.fillRect(0, 0, 2.2, Hh); c.fillRect(W - 3.4, 0, 3.4, Hh); c.fillRect(0, 0, W, 1.2);
+  c.fillStyle = '#323850'; c.fillRect(0, 12.6, W, .45); c.fillRect(2.2, 15, .35, Hh - 18); c.fillRect(W - 3.4, 0, .35, Hh); c.fillRect(0, Hh - 3.2, W, .4);
+  c.save(); c.translate(W - 1.4, 21); c.rotate(Math.PI / 2); c.font = FONT(3.6); c.fillStyle = '#f4f0f8'; c.globalAlpha = .95; c.fillText('EVEN', 0, 0); c.restore();
+  // night light: warm from the street lamp, dark toward the edges
+  c.save(); c.beginPath(); c.rect(0, 0, W, Hh); c.clip();
+  const lg = c.createRadialGradient(W * .3, Hh * .3, 4, W * .3, Hh * .3, W * .95); lg.addColorStop(0, 'rgba(255,205,140,.16)'); lg.addColorStop(1, 'rgba(0,0,18,.34)'); c.fillStyle = lg; c.fillRect(0, 0, W, Hh); c.restore();
+  gfCache = { c: cv2, w: PW + 8, h: PH + 6, pw: PW, ph: PH, k: GK };
+  return gfCache;
 }
 function lg4(x0, y0, x1, y1) { const q = gxx.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, '#171a33'); q.addColorStop(1, '#222a47'); return q; }
 
@@ -1250,7 +1307,7 @@ function drawHD() {
   gc.style.opacity = String(1 - Math.min(1, fade));
   c.setTransform(GK, 0, 0, GK, 0, 0); c.clearRect(0, 0, VW, H);
   const wrapX = (X, par) => ((X - dist * par) % NEAR_W + NEAR_W) % NEAR_W;
-  if (cfg.id === 'espana') { const sx = wrapX(640, 1); const gs = x0 => { c.save(); c.translate(x0, WALL); c.scale(.6, .6); c.translate(-x0, -WALL); graffiti(c, x0); c.restore(); }; gs(sx); if (sx + 130 > NEAR_W) gs(sx - NEAR_W); }
+  if (cfg.id === 'espana') { const sx = wrapX(290, 1), g = graffitiImg(); [sx, sx - NEAR_W].forEach(x0 => { if (x0 > -90 && x0 < VW + 10) c.drawImage(g.c, x0 - 4, WALL + 3 - g.ph - 2, g.w, g.h); }); }
   c.globalCompositeOperation = 'lighter';
   bokeh.forEach(b => { const x = ((b.x - dist * b.s) % (VW + 40) + VW + 40) % (VW + 40) - 20, q = c.createRadialGradient(x, b.y, 0, x, b.y, b.r); q.addColorStop(0, 'rgba(' + b.k + ',' + b.a + ')'); q.addColorStop(.8, 'rgba(' + b.k + ',' + (b.a * .8) + ')'); q.addColorStop(1, 'rgba(' + b.k + ',0)'); c.fillStyle = q; c.beginPath(); c.arc(x, b.y, b.r, 0, 7); c.fill(); });
   (S.lamps || []).forEach(X => { [0, -NEAR_W].forEach(o => { const x = wrapX(X, 1) + o; if (x < -30 || x > VW + 30) return; const q = c.createRadialGradient(x, 90, 0, x, 90, 15); q.addColorStop(0, 'rgba(255,225,170,.3)'); q.addColorStop(1, 'rgba(255,225,170,0)'); c.fillStyle = q; c.beginPath(); c.arc(x, 90, 15, 0, 7); c.fill();
